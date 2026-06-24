@@ -32,32 +32,33 @@ export default class extends Controller {
     this.fitAddon = new FitAddon()
     this.term.loadAddon(this.fitAddon)
     this.term.open(this.terminalTarget)
-    this.fit()
 
     this.subscription = consumer.subscriptions.create(
       { channel: "TerminalChannel", session_id: this.sessionIdValue },
       {
-        connected: () => { this.setStatus("connected"); this.sendResize() },
+        connected: () => { this.setStatus("connected"); this.fit() },
         disconnected: () => this.setStatus("disconnected"),
         rejected: () => this.setStatus("rejected — session not running"),
         received: (data) => this.onReceived(data),
       }
     )
 
-    this.dataDisposable = this.term.onData((d) => this.subscription.perform("input", { data: d }))
-    this.resizeDisposable = this.term.onResize(({ cols, rows }) =>
-      this.subscription.perform("resize", { cols, rows }))
+    this.dataDisposable = this.term.onData((d) => this.subscription?.perform("input", { data: d }))
 
-    this.onWindowResize = () => this.fit()
-    window.addEventListener("resize", this.onWindowResize)
+    // Fit only after the element is laid out and the renderer has produced its
+    // dimensions — fitting a 0-size / unrendered terminal crashes xterm's
+    // Viewport ("reading 'dimensions'"). A ResizeObserver re-fits on changes.
+    this.resizeObserver = new ResizeObserver(() => this.fit())
+    this.resizeObserver.observe(this.terminalTarget)
+    requestAnimationFrame(() => requestAnimationFrame(() => this.fit()))
+
     this.term.focus()
   }
 
   disconnect() {
     this.disconnected = true
-    if (this.onWindowResize) window.removeEventListener("resize", this.onWindowResize)
+    this.resizeObserver?.disconnect()
     this.dataDisposable?.dispose()
-    this.resizeDisposable?.dispose()
     this.subscription?.unsubscribe()
     this.term?.dispose()
   }
@@ -69,12 +70,18 @@ export default class extends Controller {
     this.term.write(bytes)
   }
 
-  sendResize() {
-    this.subscription?.perform("resize", { cols: this.term.cols, rows: this.term.rows })
+  fit() {
+    const el = this.terminalTarget
+    if (!this.fitAddon || !el || el.clientWidth === 0 || el.clientHeight === 0) return
+    try {
+      this.fitAddon.fit()
+      this.sendResize()
+    } catch (_e) { /* renderer not ready yet */ }
   }
 
-  fit() {
-    try { this.fitAddon.fit() } catch (_e) { /* container not measurable yet */ }
+  sendResize() {
+    if (!this.subscription || !this.term) return
+    this.subscription.perform("resize", { cols: this.term.cols, rows: this.term.rows })
   }
 
   setStatus(text) {

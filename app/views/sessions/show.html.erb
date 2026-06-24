@@ -1,5 +1,9 @@
 <% content_for :title, @session.name %>
-<% content_for :head do %><%= stylesheet_link_tag "xterm" %><% end %>
+<% content_for :head do %>
+  <%# Stateful terminal: don't let Turbo cache/replay a stale canvas snapshot. %>
+  <%= tag.meta name: "turbo-cache-control", content: "no-cache" %>
+  <%= stylesheet_link_tag "xterm" %>
+<% end %>
 
 <div class="term-page"
      data-controller="terminal"
