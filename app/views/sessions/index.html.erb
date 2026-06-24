@@ -1,0 +1,48 @@
+<% content_for :title, "Sessions" %>
+
+<div class="page-head">
+  <h1>Sessions</h1>
+  <%= link_to "+ New session", new_session_path, class: "btn primary" %>
+</div>
+
+<% if @sessions.empty? %>
+  <p class="muted">No sessions yet. <%= link_to "Start one", new_session_path %>.</p>
+<% else %>
+  <table class="grid">
+    <thead>
+      <tr><th>Name</th><th>Status</th><th>Command</th><th>Project</th><th>Branch / worktree</th><th></th></tr>
+    </thead>
+    <tbody>
+      <% @sessions.each do |s| %>
+        <tr>
+          <td><%= link_to s.name, session_path(s) %></td>
+          <td>
+            <% if s.alive? %>
+              <span class="badge ok">● running</span>
+            <% else %>
+              <span class="badge muted">○ stopped</span>
+            <% end %>
+          </td>
+          <td><code><%= s.command %></code></td>
+          <td><%= s.project&.name || "—" %></td>
+          <td>
+            <% if s.worktree? %>
+              <code><%= s.branch %></code><br>
+              <small class="muted"><%= s.worktree_path %></small>
+            <% else %>—<% end %>
+          </td>
+          <td class="actions">
+            <%= link_to "Open", session_path(s), class: "btn" %>
+            <%= button_to "Stop", session_path(s), method: :delete,
+                  data: { turbo_confirm: "Stop “#{s.name}”? This kills the tmux session." } %>
+            <% if s.worktree? %>
+              <%= button_to "Stop + delete worktree", session_path(s, remove_worktree: 1), method: :delete,
+                    class: "danger",
+                    data: { turbo_confirm: "Delete worktree #{s.worktree_path}?\nUNCOMMITTED CHANGES THERE WILL BE LOST." } %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

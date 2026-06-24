@@ -1,0 +1,58 @@
+<% content_for :title, "New session" %>
+
+<div class="page-head"><h1>New session</h1></div>
+
+<%= form_with model: @session, url: sessions_path, method: :post, class: "form" do |f| %>
+  <% if @session.errors.any? %>
+    <div class="errors"><%= @session.errors.full_messages.to_sentence %></div>
+  <% end %>
+
+  <p>
+    <%= f.label :name, "Name (optional)" %>
+    <%= f.text_field :name, placeholder: "auto-generated if blank" %>
+  </p>
+
+  <fieldset>
+    <legend>Command</legend>
+    <label><%= f.radio_button :command_type, "claude" %> claude</label>
+    <label><%= f.radio_button :command_type, "shell" %> shell (<code><%= ENV["SHELL"].presence || "/bin/zsh" %> -l</code>)</label>
+    <label><%= f.radio_button :command_type, "custom" %> custom</label>
+    <%= f.text_field :custom_command, placeholder: "command to run when 'custom' is selected" %>
+  </fieldset>
+
+  <fieldset>
+    <legend>Project &amp; worktree</legend>
+    <p>
+      <%= f.label :project_id, "Project" %>
+      <%= f.collection_select :project_id, @projects, :id, :name,
+            { include_blank: "(no project — use a directory below)" } %>
+      <% if @projects.empty? %>
+        <small class="muted">No projects yet — <%= link_to "add one", projects_path %>.</small>
+      <% end %>
+    </p>
+
+    <p>
+      <label><%= f.check_box :use_worktree, {}, "1", "0" %>
+        Create a new git worktree for this session (requires a project)</label>
+    </p>
+    <p>
+      <%= f.label :branch, "New branch name" %>
+      <%= f.text_field :branch, placeholder: "feature/foo" %>
+    </p>
+    <p>
+      <%= f.label :base_ref, "Base ref (optional)" %>
+      <%= f.text_field :base_ref, placeholder: "main / HEAD / <sha>" %>
+    </p>
+
+    <p class="muted">
+      No worktree? With a project selected the session runs in the repo root;
+      with no project it runs in the directory below.
+    </p>
+    <p>
+      <%= f.label :working_directory, "Working directory (no-project mode)" %>
+      <%= f.text_field :working_directory, placeholder: Dir.home %>
+    </p>
+  </fieldset>
+
+  <p><%= f.submit "Start session", class: "btn primary" %></p>
+<% end %>

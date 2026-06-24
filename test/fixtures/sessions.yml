@@ -1,0 +1,2 @@
+# No default fixtures — tests create Session records explicitly.
+# (The generated samples violated the unique tmux_name index.)

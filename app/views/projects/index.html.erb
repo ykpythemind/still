@@ -1,0 +1,37 @@
+<% content_for :title, "Projects" %>
+
+<div class="page-head"><h1>Projects</h1></div>
+
+<% if @projects.any? %>
+  <table class="grid">
+    <thead><tr><th>Name</th><th>Repo path</th><th>Worktrees dir</th><th></th></tr></thead>
+    <tbody>
+      <% @projects.each do |p| %>
+        <tr>
+          <td><%= p.name %></td>
+          <td><code><%= p.repo_path %></code></td>
+          <td><code><%= p.worktrees_dir %></code></td>
+          <td class="actions">
+            <%= button_to "Remove", project_path(p), method: :delete,
+                  data: { turbo_confirm: "Remove project “#{p.name}”? Running sessions and on-disk worktrees are left untouched." } %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% else %>
+  <p class="muted">No projects yet. Register a git repository below.</p>
+<% end %>
+
+<h2>Add project</h2>
+<%= form_with model: @project, url: projects_path, method: :post, class: "form" do |f| %>
+  <% if @project.errors.any? %>
+    <div class="errors"><%= @project.errors.full_messages.to_sentence %></div>
+  <% end %>
+  <p><%= f.label :name %><%= f.text_field :name, placeholder: "my-app" %></p>
+  <p><%= f.label :repo_path, "Repository path" %>
+     <%= f.text_field :repo_path, placeholder: "/Users/you/code/my-app" %></p>
+  <p><%= f.label :worktrees_root, "Worktrees dir (optional)" %>
+     <%= f.text_field :worktrees_root, placeholder: "default: <repo>/.worktrees" %></p>
+  <p><%= f.submit "Add project", class: "btn primary" %></p>
+<% end %>

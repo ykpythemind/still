@@ -1,0 +1,23 @@
+<% content_for :title, @session.name %>
+<% content_for :head do %><%= stylesheet_link_tag "xterm" %><% end %>
+
+<div class="term-page"
+     data-controller="terminal"
+     data-terminal-session-id-value="<%= @session.id %>">
+  <div class="term-bar">
+    <span>
+      <%= link_to "← sessions", sessions_path %>
+      &nbsp;<strong><%= @session.name %></strong>
+      &nbsp;<code><%= @session.command %></code>
+      &nbsp;<span class="muted"><%= @session.working_directory %></span>
+    </span>
+    <span class="term-status" data-terminal-target="status">connecting…</span>
+  </div>
+
+  <div class="term" data-terminal-target="terminal"></div>
+
+  <p class="muted small">
+    tmux: <code><%= @session.tmux_name %></code> —
+    attach from a real terminal with <code>tmux attach -t <%= @session.tmux_name %></code>
+  </p>
+</div>
